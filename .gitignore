@@ -1,0 +1,10 @@
+__pycache__/
+node_modules/
+dist/
+# never commit anyone's real exports or sign-ins
+oura-data.json
+oura-signin.bin
+export.zip
+export.xml
+HealthAutoExport*
+*.env

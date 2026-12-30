@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Health dashboard</title>
+<meta name="claude:search" content="A personal health dashboard that lines up sleep, readiness, food and macros, steps, workouts and weight by day from Oura, MyFitnessPal and Apple Health. Filters duplicate entries, shows which app won and why, and lets you set app priority overall or per metric. Shown on made-up data. Also: sleep tracker, macro tracker, quantified self.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#191919);--ink:light-dark(#1b1730,#efedf6);--soft:light-dark(#625d75,#a7a2b8);--line:light-dark(#e6e4ee,#34313d);--axis:light-dark(#c4c0d2,#4a4656);
+--field:light-dark(#f3f0fd,#242130);--night:light-dark(#2c1f73,#221952);--on:#fff;--on2:#cfc6fb;--act:light-dark(#4b33b8,#b3a3f2);--mark:light-dark(#d6400f,#ff8a5c);
+--deep:light-dark(#3d2a9c,#5a45c4);--rem:light-dark(#6a4ce2,#8a78ec);--light:light-dark(#b3a3f2,#c3b8fa);--violet:light-dark(#6a4ce2,#9887ef);--green:light-dark(#008a17,#0aac23);
+--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.in{max-width:1200px;margin:0 auto;padding:0 20px}
+header{background:var(--night);color:var(--on);padding:26px 0 30px}
+header h1{font-size:17px;font-weight:600;margin:0}
+.top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.sample{margin:0;font-size:14px;background:#fff;color:#2c1f73;border-radius:99px;padding:4px 14px;font-weight:600}
+.find{font-size:clamp(28px,4.4vw,46px);line-height:1.08;font-weight:700;letter-spacing:-.02em;margin:22px 0 26px;max-width:21em;text-wrap:balance}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:18px 28px;margin:0}
+.figs div{border-top:1px solid #ffffff40;padding-top:10px}
+.figs dt{font-size:14px;color:var(--on2)}.figs dd{margin:0}.figs .v{font-size:30px;font-weight:650;line-height:1.15}.figs .n{font-size:14px;color:var(--on2)}
+section{padding:38px 0 6px}h2{font-size:26px;line-height:1.15;letter-spacing:-.01em;margin:0 0 6px}h3{font-size:17px;margin:0 0 8px}
+p{margin:0 0 14px;max-width:68ch}.soft{color:var(--soft)}.small{font-size:14px}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;border:1px solid var(--axis);background:var(--bg);border-radius:10px;padding:0 14px;cursor:pointer;font-weight:550}
+button:hover{border-color:var(--act)}button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+.seg{display:inline-flex;gap:4px;background:var(--field);padding:4px;border-radius:12px}
+.seg button{border:0;background:none}.seg button[aria-pressed=true]{background:var(--act);color:var(--bg)}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:14px 0}
+#chart{position:relative}#chart svg{display:block;width:100%;touch-action:pan-y;cursor:pointer}
+svg text{font-size:13px;fill:var(--soft)}svg .t{fill:var(--ink);font-weight:600;font-size:14px}
+#tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--axis);border-radius:10px;padding:10px 12px;box-shadow:0 6px 24px #0003;font-size:14px;width:218px;z-index:2}
+#tip b{font-weight:650}#tip div{display:flex;justify-content:space-between;gap:10px}#tip .d{font-weight:650;margin-bottom:4px}
+.day{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:32px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;padding:9px 0;border-bottom:1px solid var(--line)}
+.row .v{font-weight:650;text-align:end}.row .n{grid-column:1/-1;font-size:14px;color:var(--soft)}
+.tag{display:inline-block;font-size:13px;color:var(--soft);margin-inline-start:6px}
+.fall{color:var(--mark);font-weight:600}
+.meter{margin:0 0 14px}.meter div{display:flex;justify-content:space-between}.meter i{display:block;height:10px;border-radius:5px;background:var(--field);margin-top:4px;overflow:hidden}.meter i b{display:block;height:100%;border-radius:5px}
+.win{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:36px}
+ol{list-style:none;margin:0 0 14px;padding:0}ol li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}ol li span{flex:1;font-weight:600}ol li button{width:44px;padding:0}
+table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:start;font-weight:600;font-size:14px;color:var(--soft)}th,td{padding:8px 12px 8px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+td.r,th.r{text-align:end;font-variant-numeric:tabular-nums}
+select,input[type=number]{min-height:44px;font-size:16px;border:1px solid var(--axis);border-radius:10px;background:var(--bg);padding:0 10px;max-width:100%}
+input[type=number]{width:100%}.targets{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:12px}.targets label{font-size:14px;color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.chips button[aria-pressed=true]{background:var(--act);color:var(--bg);border-color:var(--act)}
+.twin{background:var(--field);border-radius:14px;padding:16px 18px;margin:0 0 20px}.twin .row{align-items:center;border-color:var(--axis)}.twin .row:last-of-type{border:0}
+details{border-top:1px solid var(--line);padding:4px 0}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}summary::before{content:"+";width:1.3em;font-weight:600;color:var(--act)}details[open]>summary::before{content:"\2212"}
+.scroll{overflow-x:auto}.scroll td,.scroll th{white-space:nowrap;padding-inline-end:18px}
+footer{padding:28px 0 50px}
+@media(max-width:760px){.day,.win{grid-template-columns:minmax(0,1fr);gap:26px}section{padding-top:30px}.in{padding:0 16px}}
+@media(max-width:600px){table{font-size:14px}.scroll .name{position:sticky;inset-inline-start:0;background:var(--bg)}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.6em;margin-inline-start:-7em;color:var(--soft)}.stack td:empty{display:none}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <div class="top"><h1>Health dashboard</h1><p class="sample" id="label">Made-up data, nobody's real numbers</p></div>
+  <p class="find" id="find"></p>
+  <dl class="figs" id="figs"></dl>
+</div></header>
+
+<main class="in">
+<section id="days">
+  <h2>Every day, lined up</h2>
+  <div class="bar"><p class="soft" style="margin:0">Point at a day to compare. Click it to open it below.</p>
+  <div class="seg" role="group" aria-label="Days shown" id="range"><button data-n="7">7 days</button><button data-n="14">14 days</button><button data-n="30">30 days</button></div></div>
+  <div id="chart" tabindex="0" role="group" aria-label="Daily charts. Left and right arrow keys change the day."></div>
+</section>
+
+<section id="day"><h2 id="daytitle" aria-live="polite"></h2><div class="day"><div id="dayrows"></div><div id="dayfood"></div></div></section>
+
+<section id="apps">
+  <h2>Which app wins</h2>
+  <p class="soft">When two apps report the same thing, the higher one is used. If it has nothing that day, the next one steps in and the day is marked. Every number above follows these settings at once.</p>
+  <div class="win"><div><h3>Default order</h3><ol id="order"></ol><button id="reset">Back to the starting picks</button></div>
+  <div><h3>Change it for one metric</h3><table class="stack"><thead><tr><th>Metric</th><th>Use first</th><th>Days it supplied</th></tr></thead><tbody id="per"></tbody></table>
+  <p class="small soft" style="margin-top:12px">Food from MyFitnessPal, weight and workouts from Apple Health are starting picks, not rules.</p></div></div>
+</section>
+
+<section id="dupes">
+  <h2 id="dupetitle"></h2>
+  <p class="soft">Nothing is deleted. Each entry below was set aside, with the reason and what counted instead.</p>
+  <div id="twins"></div>
+  <div class="chips" id="why" role="group" aria-label="Reason"></div>
+  <table class="stack"><thead><tr><th>Day</th><th>Entry</th><th>From</th><th>Why it was set aside</th><th>Counted instead</th><th></th></tr></thead><tbody id="log"></tbody></table>
+  <p style="margin-top:12px"><button id="more">Show more</button></p>
+</section>
+
+<footer>
+  <details id="tabledetails"><summary>All days as a table</summary><div class="scroll"><table id="table"></table></div></details>
+  <details><summary>Targets</summary><p class="soft small" id="tnote">Made-up starting numbers. Changes stay in this browser.</p><div class="targets" id="targets"></div></details>
+  <details><summary>Open your own files</summary>
+    <p>Choose one or several at once. They are read inside this page only. Nothing is uploaded or kept, and a reload clears them.</p>
+    <p><strong>Apple Health:</strong> the export.zip from your iPhone's Health app, last 120 days, or a Health Auto Export JSON file.<br><strong>Oura:</strong> the oura-data.json that the connector saves.<br><strong>MyFitnessPal:</strong> its Nutrition or Progress CSV. Not needed if it already feeds Apple Health.</p>
+    <p><input type="file" id="files" multiple accept=".json,.csv,.zip,.xml" aria-label="Export files"> <button id="back" hidden>Back to made-up data</button></p><p id="filemsg" role="status"></p></details>
+</footer>
+</main>
+<script src="src/registry.js"></script>
+<script src="src/adapter-oura.js"></script>
+<script src="src/adapter-apple-health.js"></script>
+<script src="src/adapter-myfitnesspal.js"></script>
+<script src="src/apple-export.js"></script>
+<script src="src/engine.js"></script>
+<script src="src/sample.js"></script>
+<script src="src/ui.js"></script>
+</body>
+</html>
